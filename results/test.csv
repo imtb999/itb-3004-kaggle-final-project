@@ -1,0 +1,4 @@
+model,MAE mean,MAE std,RMSE mean,RMSE std,R2 mean,R2 std
+MLP,40.615,1.403,64.599,1.737,0.897,0.006
+hourly mean,78.730,,118.322,,0.655,
+last week,72.032,,119.571,,0.648,

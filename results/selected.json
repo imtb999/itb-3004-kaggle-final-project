@@ -1,0 +1,27 @@
+{
+  "winner": "MLP",
+  "best_by_family": {
+    "Ridge": {
+      "setting": "alpha=100",
+      "args": {
+        "alpha": 100.0
+      },
+      "mean_MAE": 47.95
+    },
+    "Boosting": {
+      "setting": "raw target, 63 leaves",
+      "args": {
+        "log_target": false,
+        "max_leaf_nodes": 63
+      },
+      "mean_MAE": 40.291
+    },
+    "MLP": {
+      "setting": "alpha=0.1",
+      "args": {
+        "alpha": 0.1
+      },
+      "mean_MAE": 38.869
+    }
+  }
+}
