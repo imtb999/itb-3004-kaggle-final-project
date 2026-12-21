@@ -9,4 +9,5 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 "$PYTHON" src/validate.py
 "$PYTHON" src/paper_experiment.py
 "$PYTHON" src/final_test.py
+"$PYTHON" src/ensemble_experiment.py
 "$PYTHON" src/plots.py

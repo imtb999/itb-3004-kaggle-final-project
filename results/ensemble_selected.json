@@ -1,0 +1,8 @@
+{
+  "selected_on_validation": "5 MLPs + boosting",
+  "test_mae_reduction_vs_one_mlp": 1.54,
+  "ci95_7day_blocks": [
+    -0.57,
+    3.56
+  ]
+}

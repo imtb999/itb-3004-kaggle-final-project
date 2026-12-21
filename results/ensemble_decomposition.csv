@@ -1,0 +1,5 @@
+train_share,arm,mean member MSE,ambiguity,MSE
+1.0,5 MLPs,4058.4,449.0,3609.4
+1.0,5 MLPs + boosting,4161.9,781.6,3380.3
+0.25,5 MLPs,5694.6,654.1,5040.5
+0.25,5 MLPs + boosting,5702.7,1108.0,4594.7

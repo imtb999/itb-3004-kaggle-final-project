@@ -1,4 +1,4 @@
-"""Step 4: draw the report figures from the saved results."""
+"""Step 5: draw the report figures from the saved results."""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.dates as mdates
@@ -142,6 +142,41 @@ def groups():
     save(fig, "test_groups.png")
 
 
+def ensemble():
+    runs = pd.read_csv(RES / "ensemble_runs.csv")
+    runs = runs[runs["train_share"] == 1]
+    parts = pd.read_csv(RES / "ensemble_decomposition.csv")
+    parts = parts[parts["train_share"] == 1]
+    arms = ["one MLP", "5 MLPs", "5 MLPs + boosting"]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.9), width_ratios=[5, 4])
+    ax = axes[0]
+    for i, arm in enumerate(arms):
+        per_window = runs[runs["arm"] == arm].groupby("window")["MAE"].mean()
+        ax.bar(i, per_window.mean(), width=0.55, color="#1f6f6b" if i == 2 else "#b7c9c7")
+        ax.scatter([i] * len(per_window), per_window, s=26, color=INK,
+                   edgecolor="white", linewidth=0.8, zorder=3)
+        ax.text(i, per_window.max() + 1.5, f"{per_window.mean():.1f}", ha="center",
+                fontweight="bold")
+    ax.set_xticks(range(3), arms, color=INK)
+    ax.set(title="Validation MAE (dots: single windows)", ylim=(0, 56), ylabel="Bikes")
+    ax = axes[1]
+    for i, row in enumerate(parts.itertuples()):
+        error, ambiguity = row.MSE, row.ambiguity
+        ax.bar(i, error, width=0.42, color="#1f6f6b")
+        ax.bar(i, ambiguity, bottom=error + 25, width=0.42, color="#f47230")
+        ax.text(i, error / 2, f"error left\n{error:,.0f}", ha="center", va="center",
+                color="white", fontweight="bold")
+        ax.text(i + 0.25, error + ambiguity / 2, f"removed by\ndisagreement\n{ambiguity:,.0f}",
+                va="center", fontsize=9.5)
+    ax.set_xticks(range(2), arms[1:], color=INK)
+    ax.set(title="Mean squared error of the members, split", xlim=(-0.4, 1.85),
+           ylim=(0, 4800))
+    for ax in axes:
+        ax.grid(axis="y", color=GRID, lw=0.8)
+    fig.tight_layout()
+    save(fig, "ensemble.png")
+
+
 if __name__ == "__main__":
     FIG.mkdir(parents=True, exist_ok=True)
-    demand(), validation(), noise(), test_days(), groups()
+    demand(), validation(), noise(), test_days(), groups(), ensemble()
