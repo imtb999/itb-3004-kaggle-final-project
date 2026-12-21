@@ -7,7 +7,7 @@
 - Kaggle competition or dataset URL: https://www.kaggle.com/datasets/lakshmi25npathi/bike-sharing-dataset
 - Repository URL: https://github.com/imtb999/itb-3004-kaggle-final-project
 
-**Result.** On October–December 2012, data the models had never seen, a small neural network predicts hourly rentals with a mean absolute error (MAE) of 40.6 bikes. Repeating last week's count gives 72.0. Averaging five networks with a boosting model, an idea from a second paper, cuts validation error by 11% and makes the forecast more stable. On the test period its gain over one network is small and not statistically clear.
+**Result.** On October–December 2012, data the models had never seen, a small neural network predicts hourly rentals with a mean absolute error (MAE) of 40.6 bikes. Repeating last week's count gives 72.0.
 
 ## Prediction task and data
 
@@ -58,7 +58,7 @@ Development data form five validation windows of two months each, from December 
 - Past-demand features use only days before the forecast day. A test replaces all counts from a chosen day onward with 1,000,000 and confirms that features up to that day do not change.
 - Imputation, scaling, encoding and target transforms are fitted inside each training window.
 - Another test confirms that training always ends before validation starts and that validation never reaches the test period.
-- The test period was scored only after the first model and its settings were fixed. The improved model was designed after that first test and then scored once; see below.
+- The test period was scored only after the model and its settings were fixed.
 
 ## Metric, baseline, and experiments
 
@@ -137,20 +137,6 @@ Light rain or snow is the weakest weather type: demand is lower but the error is
 - Some weather values look wrong (see the data issues table) and were left as they are.
 - Settings were chosen on the same five windows reported above, so validation scores are slightly optimistic. The test score is not affected.
 
-### Improved model: an average of networks and boosting
-
-After the results above, we used a second paper to improve the model (see [Improving the model](#improving-the-model-with-a-second-paper)). The improved model averages five MLPs with boosting. It was chosen on validation data, where it lowers MAE from 40.0 to 35.6.
-
-| Test period, October–December 2012 | MAE | RMSE | R² |
-|---|---:|---:|---:|
-| One MLP (15 seeds) | 42.0 ± 1.3 | 66.3 | 0.89 |
-| 5 MLPs (3 groups of seeds) | 40.5 ± 1.3 | 64.2 | 0.90 |
-| **5 MLPs + boosting** (3 groups of seeds) | **40.5** ± 0.5 | 63.7 | 0.90 |
-
-± is the standard deviation of the average MAE between groups of five seeds. The gain on the test period is 1.5 bikes, but its 95% interval runs from −0.6 to 3.6, so the test does not prove that the improved model is more accurate. Five MLPs without boosting score almost the same here, so on this period boosting added stability but no accuracy. The clear benefit of the mix is that its result depends much less on the random seed.
-
-This was the second use of the test period, so the estimate is less strict than the first. One MLP scores 42.0 here and 40.6 in the table above because the first evaluation used 5 seeds that happened to be better than average. The error analysis above describes the single MLP.
-
 ## Reproduction steps
 
 Tested with Python 3.12 on macOS (Apple silicon).
@@ -169,15 +155,14 @@ pip install -r requirements.txt
 | 1 | `src/validate.py` | `validation.csv`, `validation_runs.csv`, `selected.json` |
 | 2 | `src/paper_experiment.py` | `paper_*.csv` |
 | 3 | `src/final_test.py` | `test*.csv`, `test_gain.json` |
-| 4 | `src/ensemble_experiment.py` | `ensemble_*.csv`, `ensemble_selected.json` |
-| 5 | `src/plots.py` | `figures/` |
+| 4 | `src/plots.py` | `figures/` |
 
-The data download automatically to `data/raw/hour.csv`. To use the Kaggle copy instead, place its `hour.csv` there; the script stops if the checksum differs from the UCI file. Seeds are fixed in the scripts: 0–2 for validation, 0–4 for the noise experiment and the first test, 0–14 for the ensemble experiment.
+The data download automatically to `data/raw/hour.csv`. To use the Kaggle copy instead, place its `hour.csv` there; the script stops if the checksum differs from the UCI file. Seeds are fixed in the scripts: 0–2 for validation, 0–4 for the paper experiment and the test.
 
 ## Sources and assistance
 
 - **Data:** Fanaee-T, H. (2013). *Bike Sharing* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5W894. Introduced in Fanaee-T, H. and Gama, J. (2013), "Event labeling combining ensemble detectors and background knowledge", *Progress in Artificial Intelligence*. https://doi.org/10.1007/s13748-013-0040-3
-- **Papers:** both are cited in the last section.
+- **Paper:** cited in the last section.
 - **Libraries:** NumPy, pandas, SciPy, scikit-learn, joblib and Matplotlib. Versions are in [requirements.txt](requirements.txt).
 - **AI assistance:** Claude Code (Anthropic) wrote the code.
 - No Kaggle notebooks or other external code were used.
@@ -229,41 +214,3 @@ Each value is the mean of five windows, with five seeds per window. The MLP scor
 - Removing features gave a mixed result. With all days, keeping 7 features raised MAE by 11.1% for the MLP and 5.0% for boosting, the opposite of the paper's pattern. With 25% of days the increases were 1.6% and 4.5%, which is the paper's direction, but only in 3 of 5 windows. Both models got worse on average, so the removed features still carried information.
 
 **Limits of this experiment.** Model settings were not retuned after adding noise. The MLP trains for a fixed 40 passes over the data, so with 25% of the days it also makes fewer weight updates. The MLP receives one-hot categories, 45 columns in total, so 13 noise columns are 22% of its inputs but 50% of the inputs to boosting. New columns also change the network's random starting weights. The two models use different input encodings, so we compare each model with itself and then compare the changes.
-
-### Improving the model with a second paper
-
-**Citation.** Krogh, A. and Vedelsby, J. (1994). Neural Network Ensembles, Cross Validation, and Active Learning. *Advances in Neural Information Processing Systems 7*, 231–238. https://proceedings.neurips.cc/paper/1994/hash/b8c37e33defde51cf91e1e03e51657da-Abstract.html
-
-**Problem it addresses.** The MLP depends heavily on its random seed: in April–May its MAE varied by 8.5 bikes (SD) between seeds. Boosting is about as accurate as the MLP but makes different errors.
-
-**Theory.** For squared error and weights that are positive and sum to one, the paper proves that
-
-> ensemble error = weighted average error of the members − ambiguity
-
-Ambiguity is the variance of the members' predictions around their average. It is never negative, so the average is never worse than its members are on average. The gain grows when members disagree, and the authors suggest mixing different types of models to achieve this.
-
-**Limitation.** The paper's experiments use a simple square wave with one input. The formula holds for squared error, while our main metric is MAE. For MAE, averaging also cannot be worse than the members' average error, but there is no such exact formula.
-
-**What we did.** We compared one MLP, the average of five MLPs with different seeds, and a mix with half the weight on that average and half on boosting. Data windows and model settings are unchanged. Each version was repeated with three groups of five seeds, 15 networks per window, so the score of one MLP differs slightly from the earlier tables with three and five seeds. The code and the plan written before the run are in [src/ensemble_experiment.py](src/ensemble_experiment.py).
-
-| Validation MAE | Dec–Jan | Feb–Mar | Apr–May | Jun–Jul | Aug–Sep | Mean |
-|---|---:|---:|---:|---:|---:|---:|
-| One MLP | 31.3 | 39.7 | 48.7 | 42.6 | 37.6 | 40.0 |
-| 5 MLPs | 30.3 | 37.7 | 45.7 | 39.1 | 34.1 | 37.4 |
-| **5 MLPs + boosting** | 28.2 | 37.7 | 40.3 | 37.6 | 34.3 | **35.6** |
-
-| Squared error, all training days | Members' average | Ambiguity | Ensemble |
-|---|---:|---:|---:|
-| 5 MLPs | 4,058 | 449 | 3,609 |
-| 5 MLPs + boosting | 4,162 | 782 | 3,380 |
-
-![Validation error of each version and the part removed by disagreement](results/figures/ensemble.png)
-
-**Hypotheses, fixed before the run**
-
-1. *Averaging five MLPs lowers mean MAE by at least 2 bikes.* Met: the gain is 2.6.
-2. *Adding boosting lowers MAE further in at least 4 of 5 windows.* Met, but one of the four is a tie (37.66 against 37.67), and in August–September the mix is slightly worse.
-
-**Agreement with the paper.** Boosting makes the members' average error slightly higher, yet the ensemble is better on average, because disagreement grows from 449 to 782. In February–March and August–September its squared error is slightly higher than that of five MLPs. The clearest case is April–May: the MLP scores 48.7 and boosting 50.4, but their mix scores 40.3.
-
-**Change in conditions.** With 25% of training days we expected averaging to help more. Networks did disagree more (ambiguity 654 against 449). The mix lowers MAE by 4.7 bikes, against 4.4 with all days, but by 9.9% against 11.0% in relative terms. The benefit holds, without clear evidence that it is larger.
